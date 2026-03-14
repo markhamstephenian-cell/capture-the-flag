@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+<title>Capture the Flag</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bitter:wght@400;700;900&family=Lato:wght@400;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Lato', sans-serif;
+    min-height: 100vh;
+    min-height: 100dvh;
+    color: #2d1810;
+    overflow-x: hidden;
+    background: #1a3a1a;
+  }
+
+  /* Animated sky/field background */
+  .bg-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background:
+      radial-gradient(ellipse at 20% 10%, rgba(255,200,100,0.15) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 5%, rgba(255,180,80,0.1) 0%, transparent 40%),
+      linear-gradient(180deg, #4A78A8 0%, #7AAED4 15%, #B8D8F0 25%, #D4E8F4 30%, #88C44E 38%, #5EA035 50%, #4A8A2E 65%, #3D7520 100%);
+    pointer-events: none;
+  }
+
+  /* Floating fireflies */
+  .fireflies {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .firefly {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #FFE87C;
+    box-shadow: 0 0 6px 2px rgba(255,232,124,0.6), 0 0 12px 4px rgba(255,200,50,0.3);
+    animation: fireflyFloat linear infinite;
+    opacity: 0;
+  }
+  @keyframes fireflyFloat {
+    0% { opacity: 0; transform: translateY(0) translateX(0); }
+    10% { opacity: 0.8; }
+    50% { opacity: 1; }
+    90% { opacity: 0.6; }
+    100% { opacity: 0; transform: translateY(-120px) translateX(40px); }
+  }
+
+  h1, h2, h3 { font-family: 'Bitter', serif; }
+
+  .screen { display: none; flex-direction: column; align-items: center; min-height: 100vh; min-height: 100dvh; padding: 16px; position: relative; z-index: 1; }
+  .screen.active { display: flex; }
+
+  /* ══════════ MENU ══════════ */
+  #menu-screen {
+    justify-content: center;
+    gap: 16px;
+    text-align: center;
+  }
+
+  .title-banner {
+    background: linear-gradient(135deg, #5C2D0E, #8B4513, #6B3410, #8B4513, #5C2D0E);
+    border: 4px solid #2A1508;
+    border-radius: 16px;
+    padding: 26px 40px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4), 0 0 40px rgba(218,165,32,0.15), inset 0 1px 0 rgba(255,255,255,0.15);
+    position: relative;
+    overflow: visible;
+  }
+  .title-banner::before, .title-banner::after {
+    content: '';
+    position: absolute;
+    top: -10px;
+    width: 18px; height: 18px;
+    background: radial-gradient(circle at 40% 40%, #DAA520, #8B6914);
+    border-radius: 50%;
+    border: 2px solid #5C2D0E;
+    box-shadow: 0 0 8px rgba(218,165,32,0.4);
+  }
+  .title-banner::before { left: 22px; }
+  .title-banner::after { right: 22px; }
+  .title-banner h1 {
+    color: #F5DEB3;
+    font-size: 26px;
+    font-weight: 900;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.5), 0 0 30px rgba(218,165,32,0.4);
+    letter-spacing: 3px;
+    background: linear-gradient(180deg, #FFF0C0, #DAA520, #F5DEB3);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .title-banner .subtitle {
+    color: #DAA520;
+    font-size: 13px;
+    margin-top: 6px;
+    font-style: italic;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+  }
+  /* Title sparkle */
+  .title-sparkles {
+    position: absolute;
+    inset: -10px;
+    pointer-events: none;
+  }
+  .title-sparkle {
+    position: absolute;
+    width: 3px; height: 3px;
+    background: white;
+    border-radius: 50%;
+    box-shadow: 0 0 4px white, 0 0 8px rgba(218,165,32,0.6);
+    animation: twinkle 2s ease-in-out infinite;
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0; transform: scale(0.5); }
+    50% { opacity: 1; transform: scale(1.2); }
+  }
+
+  .fence-divider {
+    display: flex; align-items: center; gap: 6px; margin: 8px 0;
+  }
+  .fence-post {
+    width: 10px; height: 36px;
+    background: linear-gradient(90deg, #B8733A, #8B4513, #6B3410);
+    border-radius: 2px;
+    box-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+  }
+  .fence-rail {
+    flex: 1; height: 5px;
+    background: linear-gradient(180deg, #C8844A, #8B4513);
+    border-radius: 2px;
+    box-shadow: 0 2px 3px rgba(0,0,0,0.2);
+  }
+
+  .btn {
+    font-family: 'Bitter', serif;
+    font-size: 17px;
+    font-weight: 700;
+    padding: 14px 28px;
+    border: 3px solid #3D1A06;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    width: 100%;
+    max-width: 300px;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -60%;
+    width: 40%;
+    height: 200%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+    transform: skewX(-20deg);
+    animation: btnSheen 4s ease-in-out infinite;
+  }
+  @keyframes btnSheen {
+    0%, 70%, 100% { left: -60%; }
+    40% { left: 120%; }
+  }
+  .btn:active { transform: scale(0.97); box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+  .btn-primary {
+    background: linear-gradient(180deg, #F0C830, #DAA520, #C49318);
+    color: #2d1810;
+    text-shadow: 0 1px 0 rgba(255,255,255,0.3);
+  }
+  .btn-secondary {
+    background: linear-gradient(180deg, #FFFCF0, #F5DEB3, #E8D5A0);
+    color: #5C2D0E;
+  }
+  .btn-danger {
+    background: linear-gradient(180deg, #EE5555, #CC3333, #AA2222);
+    color: white;
+    border-color: #6B1010;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+  }
+  .btn-small { font-size: 14px; padding: 8px 16px; width: auto; }
+
+  .room-input-group { display: flex; gap: 8px; width: 100%; max-width: 300px; }
+  .room-input-group input {
+    flex: 1;
+    font-family: 'Bitter', serif;
+    font-size: 20px;
+    text-align: center;
+    padding: 12px;
+    border: 3px solid #8B4513;
+    border-radius: 10px;
+    background: #FFF8DC;
+    color: #2d1810;
+    text-transform: uppercase;
+    letter-spacing: 4px;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+  }
+  .room-input-group input::placeholder { letter-spacing: 1px; font-size: 14px; color: #aaa; }
+
+  /* ══════════ HOW TO PLAY ══════════ */
+  #howto-screen { padding-top: 12px; gap: 12px; }
+  .howto-scroll {
+    width: 100%; max-width: 420px; flex: 1;
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+  }
+  .howto-card {
+    background: linear-gradient(135deg, #FFFCF0, #FFF8DC, #FFF0D0);
+    border: 3px solid #8B4513;
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+    position: relative;
+    overflow: hidden;
+  }
+  .howto-card::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 60px; height: 60px;
+    background: radial-gradient(circle at 100% 0%, rgba(218,165,32,0.12), transparent 70%);
+    pointer-events: none;
+  }
+  .howto-card h2 { color: #8B4513; font-size: 18px; margin-bottom: 8px; border-bottom: 2px solid #DAA520; padding-bottom: 6px; }
+  .howto-card h3 { color: #5C2D0E; font-size: 15px; margin: 10px 0 4px; }
+  .howto-card p, .howto-card li { font-size: 14px; line-height: 1.55; color: #3d2810; }
+  .howto-card ul { padding-left: 18px; }
+  .howto-card li { margin-bottom: 4px; }
+
+  /* ══════════ LOBBY ══════════ */
+  #lobby-screen { justify-content: center; gap: 20px; text-align: center; }
+  .room-code-display {
+    background: linear-gradient(135deg, #FFFCF0, #FFF8DC);
+    border: 4px solid #8B4513;
+    border-radius: 14px;
+    padding: 20px 36px;
+    font-family: 'Bitter', serif;
+    font-size: 40px;
+    font-weight: 900;
+    letter-spacing: 10px;
+    color: #8B4513;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.3), 0 0 30px rgba(218,165,32,0.15);
+    text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  .waiting-text { color: #F5DEB3; font-size: 16px; text-shadow: 1px 1px 4px rgba(0,0,0,0.4); }
+  .dot-pulse::after { content: ''; animation: dots 1.5s infinite; }
+  @keyframes dots {
+    0%, 20% { content: ''; } 40% { content: '.'; }
+    60% { content: '..'; } 80%, 100% { content: '...'; }
+  }
+
+  /* ══════════ GAME SCREEN ══════════ */
+  #game-screen { padding: 8px; gap: 6px; justify-content: flex-start; }
+
+  .game-header {
+    width: 100%; max-width: 420px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 14px;
+    background: linear-gradient(135deg, rgba(42,21,8,0.92), rgba(75,38,12,0.92));
+    border-radius: 12px;
+    color: #F5DEB3;
+    font-size: 13px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.35), 0 0 20px rgba(218,165,32,0.08);
+    border: 2px solid rgba(160,82,45,0.4);
+  }
+  .timer-display {
+    font-family: 'Bitter', serif;
+    font-size: 28px; font-weight: 900;
+    min-width: 44px; text-align: center;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.5);
+  }
+  .timer-display.urgent {
+    color: #FF4444;
+    text-shadow: 0 0 10px rgba(255,68,68,0.6);
+    animation: timerPulse 0.5s infinite alternate;
+  }
+  @keyframes timerPulse { from { opacity: 1; transform: scale(1); } to { opacity: 0.5; transform: scale(1.05); } }
+  .phase-info { text-align: center; flex: 1; padding: 0 8px; font-weight: 700; }
+  .turn-indicator {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 700;
+  }
+  .turn-indicator.my-turn {
+    background: rgba(100,200,50,0.3);
+    color: #A0FF60;
+    box-shadow: 0 0 8px rgba(100,200,50,0.2);
+  }
+  .turn-indicator.waiting { background: rgba(255,255,255,0.1); color: #999; }
+
+  /* ══════════ BOARD ══════════ */
+  .board-wrapper {
+    position: relative;
+    background: linear-gradient(135deg, #3D2010, #5C2D0E, #4A2510, #5C2D0E, #3D2010);
+    border: 5px solid #1A0A04;
+    border-radius: 16px;
+    padding: 6px;
+    box-shadow:
+      0 10px 35px rgba(0,0,0,0.5),
+      0 0 50px rgba(218,165,32,0.08),
+      inset 0 1px 0 rgba(255,200,100,0.15),
+      inset 0 -1px 0 rgba(0,0,0,0.3);
+  }
+  /* Board sparkle overlay */
+  .board-sparkle-canvas {
+    position: absolute;
+    inset: 6px;
+    border-radius: 10px;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 2px;
+    position: relative;
+  }
+
+  .cell {
+    width: 33px; height: 33px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    position: relative;
+    border-radius: 3px;
+    transition: all 0.15s;
+  }
+  @media (min-width: 400px) { .cell { width: 36px; height: 36px; } }
+  @media (min-width: 440px) { .cell { width: 39px; height: 39px; } }
+
+  /* Terrain types — more vivid */
+  .cell.terrain-grass1 { background: linear-gradient(135deg, #5CAE35, #4D9A2C); }
+  .cell.terrain-grass2 { background: linear-gradient(135deg, #4E9E30, #3F8A25); }
+  .cell.terrain-grass3 { background: linear-gradient(135deg, #68BA42, #55A535); }
+  .cell.terrain-meadow { background: linear-gradient(135deg, #78C84E, #60B03A); }
+  .cell.terrain-wildflower {
+    background: linear-gradient(135deg, #5CAE35, #4D9A2C);
+  }
+  .cell.terrain-wildflower::before {
+    content: '';
+    position: absolute;
+    width: 3px; height: 3px;
+    border-radius: 50%;
+    background: #FFE44D;
+    top: 6px; left: 8px;
+    box-shadow:
+      12px 7px 0 #FF69B4, 5px 17px 0 #FFE44D, 19px 4px 0 #BA88FF,
+      2px 12px 0 #FF69B4, 15px 14px 0 #87CEEB, 8px 22px 0 #FF69B4;
+    opacity: 0.7;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .cell.terrain-dirt {
+    background: linear-gradient(135deg, #9B7E5E, #8A6E4E);
+  }
+  .cell.terrain-stream {
+    background: linear-gradient(135deg, #4A9A35 15%, #3A88B8 35%, #4A9AD0 50%, #3A88B8 65%, #4A9A35 85%);
+    position: relative;
+  }
+  .cell.terrain-stream::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 20%, rgba(255,255,255,0.15) 50%, transparent 80%);
+    animation: streamShimmer 3s ease-in-out infinite;
+    pointer-events: none;
+    border-radius: 3px;
+  }
+  @keyframes streamShimmer {
+    0%, 100% { opacity: 0.3; transform: translateX(-30%); }
+    50% { opacity: 0.7; transform: translateX(30%); }
+  }
+  .cell.terrain-hay {
+    background: linear-gradient(135deg, #B8A440, #A89430);
+  }
+  .cell.terrain-hay::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      45deg, transparent, transparent 3px,
+      rgba(200,180,60,0.3) 3px, rgba(200,180,60,0.3) 5px
+    );
+    border-radius: 3px;
+    pointer-events: none;
+  }
+
+  .cell.out-of-bounds {
+    background: transparent !important;
+    cursor: default;
+    pointer-events: none;
+    box-shadow: none !important;
+  }
+  .cell.out-of-bounds::before, .cell.out-of-bounds::after { display: none !important; }
+
+  /* Flag placement zone highlight */
+  .cell.flag-zone {
+    box-shadow: inset 0 0 0 2px rgba(255,215,0,0.35);
+    cursor: pointer;
+  }
+  .cell.flag-zone:active {
+    box-shadow: inset 0 0 0 2px rgba(255,215,0,0.7), 0 0 10px rgba(255,215,0,0.3);
+  }
+
+  .cell.selected {
+    box-shadow: inset 0 0 0 3px #FFD700, 0 0 14px rgba(255,215,0,0.5) !important;
+    z-index: 5;
+  }
+  .cell.valid-move::after {
+    content: '';
+    position: absolute;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,215,0,0.9), rgba(255,215,0,0.2));
+    box-shadow: 0 0 8px rgba(255,215,0,0.5);
+    animation: moveGlow 1.2s ease-in-out infinite alternate;
+    z-index: 3;
+  }
+  @keyframes moveGlow {
+    from { transform: scale(0.8); opacity: 0.6; }
+    to { transform: scale(1.1); opacity: 1; }
+  }
+  .cell.valid-attack::after {
+    content: '';
+    position: absolute;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: 3px solid rgba(255,80,80,0.8);
+    background: rgba(255,0,0,0.1);
+    box-shadow: 0 0 12px rgba(255,60,60,0.4), inset 0 0 8px rgba(255,60,60,0.15);
+    animation: attackPulse 0.8s ease-in-out infinite alternate;
+    z-index: 3;
+  }
+  @keyframes attackPulse {
+    from { transform: scale(0.9); border-color: rgba(255,80,80,0.5); }
+    to { transform: scale(1.1); border-color: rgba(255,80,80,1); }
+  }
+
+  /* ══════════ PIECES ══════════ */
+  .piece {
+    position: relative;
+    z-index: 4;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.15s;
+  }
+  .piece.my-piece { cursor: pointer; }
+  .piece.my-piece:active { transform: scale(1.15); }
+
+  /* ── SUPERIOR: Grand Sheriff Star ── */
+  .piece-superior {
+    width: 32px; height: 32px;
+    position: relative;
+  }
+  @media (min-width: 400px) { .piece-superior { width: 34px; height: 34px; } }
+
+  .piece-superior .star-bg {
+    position: absolute; inset: -6px;
+    border-radius: 50%;
+    animation: superiorAura 2s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  .piece-superior.red-team .star-bg {
+    background: radial-gradient(circle, rgba(255,180,0,0.35), rgba(255,100,0,0.15), transparent 70%);
+  }
+  .piece-superior.blue-team .star-bg {
+    background: radial-gradient(circle, rgba(150,180,255,0.35), rgba(100,120,255,0.15), transparent 70%);
+  }
+  @keyframes superiorAura {
+    0% { opacity: 0.5; transform: scale(0.85); }
+    100% { opacity: 1; transform: scale(1.3); }
+  }
+
+  .piece-superior .star-shape {
+    width: 100%; height: 100%;
+    clip-path: polygon(
+      50% 0%, 63% 28%, 98% 35%, 72% 58%, 79% 93%, 50% 72%, 21% 93%, 28% 58%, 2% 35%, 37% 28%
+    );
+    position: relative;
+  }
+  .piece-superior.red-team .star-shape {
+    background: linear-gradient(135deg, #FFE44D, #FFB800, #FF8C00, #FFB800, #FFE44D);
+    filter: drop-shadow(0 0 4px rgba(255,180,0,0.6)) drop-shadow(0 2px 3px rgba(0,0,0,0.4));
+  }
+  .piece-superior.blue-team .star-shape {
+    background: linear-gradient(135deg, #E0E8FF, #B0C0E8, #8898D0, #B0C0E8, #E0E8FF);
+    filter: drop-shadow(0 0 4px rgba(150,170,255,0.6)) drop-shadow(0 2px 3px rgba(0,0,0,0.4));
+  }
+  /* Metallic sheen sweep */
+  .piece-superior .star-sheen {
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(
+      50% 0%, 63% 28%, 98% 35%, 72% 58%, 79% 93%, 50% 72%, 21% 93%, 28% 58%, 2% 35%, 37% 28%
+    );
+    background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.5) 45%, transparent 55%);
+    animation: sheenSweep 3s ease-in-out infinite;
+  }
+  @keyframes sheenSweep {
+    0%, 60%, 100% { transform: translateX(-100%); }
+    30% { transform: translateX(100%); }
+  }
+  .piece-superior .star-inner {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 11px; font-weight: 900;
+    font-family: 'Bitter', serif;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+    z-index: 2;
+  }
+  .piece-superior.red-team .star-inner { color: #6B2800; }
+  .piece-superior.blue-team .star-inner { color: #2A2A6B; }
+
+  /* Orbiting sparkles */
+  .piece-superior .orbit-sparkle {
+    position: absolute;
+    width: 3px; height: 3px;
+    background: white;
+    border-radius: 50%;
+    box-shadow: 0 0 4px white, 0 0 8px rgba(255,215,0,0.6);
+    pointer-events: none;
+  }
+  .piece-superior .orbit-sparkle:nth-child(5) {
+    animation: orbit1 2.5s linear infinite;
+  }
+  .piece-superior .orbit-sparkle:nth-child(6) {
+    animation: orbit2 3s linear infinite;
+    width: 2px; height: 2px;
+  }
+  .piece-superior .orbit-sparkle:nth-child(7) {
+    animation: orbit3 2s linear infinite;
+    width: 2px; height: 2px;
+    box-shadow: 0 0 3px rgba(255,200,50,0.8);
+  }
+  @keyframes orbit1 {
+    0% { top: -4px; left: 50%; opacity: 1; }
+    25% { top: 50%; left: calc(100% + 4px); opacity: 0.8; }
+    50% { top: calc(100% + 4px); left: 50%; opacity: 1; }
+    75% { top: 50%; left: -4px; opacity: 0.8; }
+    100% { top: -4px; left: 50%; opacity: 1; }
+  }
+  @keyframes orbit2 {
+    0% { top: 50%; left: calc(100% + 6px); opacity: 0.7; }
+    25% { top: calc(100% + 6px); left: 50%; }
+    50% { top: 50%; left: -6px; opacity: 1; }
+    75% { top: -6px; left: 50%; }
+    100% { top: 50%; left: calc(100% + 6px); opacity: 0.7; }
+  }
+  @keyframes orbit3 {
+    0% { top: -5px; left: -3px; }
+    25% { top: -3px; left: calc(100% + 3px); }
+    50% { top: calc(100% + 5px); left: calc(100% + 3px); }
+    75% { top: calc(100% + 3px); left: -3px; }
+    100% { top: -5px; left: -3px; }
+  }
+
+  /* ── DYNAMIC: War Horse ── */
+  .piece-dynamic {
+    width: 30px; height: 30px;
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; line-height: 1;
+    position: relative;
+    overflow: visible;
+  }
+  @media (min-width: 400px) { .piece-dynamic { width: 32px; height: 32px; font-size: 24px; } }
+  .piece-dynamic.red-team {
+    background: linear-gradient(145deg, #D42020, #A01515, #7B0E0E);
+    border: 2px solid #500808;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.4), 0 0 12px rgba(200,30,30,0.25);
+  }
+  .piece-dynamic.blue-team {
+    background: linear-gradient(145deg, #2868C0, #1A4A90, #102E6B);
+    border: 2px solid #081848;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.4), 0 0 12px rgba(40,80,200,0.25);
+  }
+  .piece-dynamic .horse-icon {
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));
+    color: rgba(255,255,255,0.95);
+  }
+  /* Energy burst rings */
+  .piece-dynamic .energy-ring {
+    position: absolute; inset: -4px;
+    border-radius: 10px;
+    border: 2px solid;
+    pointer-events: none;
+  }
+  .piece-dynamic .energy-ring:nth-child(2) {
+    animation: energyBurst 1.8s ease-out infinite;
+  }
+  .piece-dynamic .energy-ring:nth-child(3) {
+    animation: energyBurst 1.8s ease-out infinite 0.6s;
+  }
+  .piece-dynamic .energy-ring:nth-child(4) {
+    animation: energyBurst 1.8s ease-out infinite 1.2s;
+  }
+  .piece-dynamic.red-team .energy-ring { border-color: rgba(255,100,80,0.6); }
+  .piece-dynamic.blue-team .energy-ring { border-color: rgba(100,150,255,0.6); }
+  @keyframes energyBurst {
+    0% { opacity: 0.8; transform: scale(0.8); }
+    100% { opacity: 0; transform: scale(1.6); }
+  }
+  /* Lightning crackle */
+  .piece-dynamic .crackle {
+    position: absolute;
+    width: 2px; height: 8px;
+    pointer-events: none;
+    animation: crackle 0.8s ease-in-out infinite alternate;
+  }
+  .piece-dynamic.red-team .crackle { background: rgba(255,200,100,0.7); box-shadow: 0 0 4px rgba(255,200,100,0.5); }
+  .piece-dynamic.blue-team .crackle { background: rgba(150,200,255,0.7); box-shadow: 0 0 4px rgba(150,200,255,0.5); }
+  .piece-dynamic .crackle:nth-child(5) { top: -6px; left: 6px; transform: rotate(25deg); animation-delay: 0s; }
+  .piece-dynamic .crackle:nth-child(6) { top: 4px; right: -5px; transform: rotate(-40deg); animation-delay: 0.3s; }
+  .piece-dynamic .crackle:nth-child(7) { bottom: -5px; left: 12px; transform: rotate(60deg); animation-delay: 0.6s; }
+  @keyframes crackle {
+    0% { opacity: 0; transform: scaleY(0.5) rotate(var(--r, 25deg)); }
+    50% { opacity: 1; }
+    100% { opacity: 0; transform: scaleY(1.2) rotate(var(--r, 25deg)); }
+  }
+
+  /* ── REGULAR: Foot Soldier ── */
+  .piece-regular {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  @media (min-width: 400px) { .piece-regular { width: 26px; height: 26px; } }
+  .piece-regular.red-team {
+    background: radial-gradient(circle at 35% 30%, #F06060, #CC2828, #991818);
+    border: 2px solid #6B1010;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+  }
+  .piece-regular.blue-team {
+    background: radial-gradient(circle at 35% 30%, #5090DD, #2868B0, #1A4A85);
+    border: 2px solid #0E2860;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+  }
+  /* Hat brim */
+  .piece-regular::before {
+    content: '';
+    position: absolute;
+    top: -6px;
+    width: 16px; height: 7px;
+    border-radius: 7px 7px 0 0;
+  }
+  .piece-regular.red-team::before {
+    background: linear-gradient(180deg, #DD3030, #AA1818);
+    box-shadow: 0 -1px 3px rgba(0,0,0,0.2);
+  }
+  .piece-regular.blue-team::before {
+    background: linear-gradient(180deg, #3878CC, #1E4E95);
+    box-shadow: 0 -1px 3px rgba(0,0,0,0.2);
+  }
+  /* Hat crown */
+  .piece-regular::after {
+    content: '';
+    position: absolute;
+    top: -10px;
+    width: 10px; height: 5px;
+    border-radius: 4px 4px 0 0;
+  }
+  .piece-regular.red-team::after { background: #CC2828; }
+  .piece-regular.blue-team::after { background: #2060A8; }
+  .piece-regular .soldier-icon {
+    font-size: 11px; font-weight: 900;
+    font-family: 'Bitter', serif;
+    color: rgba(255,255,255,0.95);
+    text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+  }
+  /* Subtle gleam */
+  .piece-regular .gleam {
+    position: absolute;
+    inset: 0; border-radius: 50%;
+    background: linear-gradient(135deg, rgba(255,255,255,0.3), transparent 60%);
+    pointer-events: none;
+  }
+
+  /* ── FLAG ── */
+  .piece-flag {
+    width: 30px; height: 30px;
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .flag-pole {
+    position: absolute;
+    left: 9px; bottom: 2px;
+    width: 3px; height: 24px;
+    background: linear-gradient(90deg, #A08860, #8B7355, #706040);
+    border-radius: 1px;
+    box-shadow: 1px 0 3px rgba(0,0,0,0.3);
+  }
+  /* Pole top ornament */
+  .flag-pole::before {
+    content: '';
+    position: absolute;
+    top: -3px; left: -2px;
+    width: 7px; height: 4px;
+    border-radius: 3px;
+    background: linear-gradient(180deg, #DAA520, #B8860B);
+    box-shadow: 0 0 4px rgba(218,165,32,0.4);
+  }
+  .flag-cloth {
+    position: absolute;
+    left: 12px; top: 1px;
+    width: 17px; height: 13px;
+    border-radius: 0 4px 3px 0;
+    animation: flagWave 1.8s ease-in-out infinite alternate;
+    box-shadow: 2px 1px 4px rgba(0,0,0,0.3);
+  }
+  .flag-cloth.red-team {
+    background: linear-gradient(135deg, #FF5050, #E03030, #CC2020);
+    box-shadow: 2px 1px 6px rgba(200,30,30,0.3);
+  }
+  .flag-cloth.blue-team {
+    background: linear-gradient(135deg, #5090DD, #3070CC, #2060BB);
+    box-shadow: 2px 1px 6px rgba(40,80,200,0.3);
+  }
+  /* Flag shimmer */
+  .flag-cloth::before {
+    content: '';
+    position: absolute; inset: 0;
+    border-radius: 0 4px 3px 0;
+    background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.3) 45%, transparent 55%);
+    animation: flagShimmer 2.5s ease-in-out infinite;
+  }
+  @keyframes flagShimmer {
+    0%, 60%, 100% { transform: translateX(-120%); }
+    30% { transform: translateX(120%); }
+  }
+  @keyframes flagWave {
+    0% { clip-path: polygon(0 0, 88% 8%, 100% 50%, 85% 92%, 0 100%); }
+    100% { clip-path: polygon(0 0, 100% 0%, 86% 50%, 100% 100%, 0 100%); }
+  }
+
+  /* ── ENEMY: Mysterious Shadow ── */
+  .piece-enemy {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #505050, #2A2A2A, #151515);
+    border: 2px solid #0A0A0A;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.6), 0 0 15px rgba(0,0,0,0.3);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  @media (min-width: 400px) { .piece-enemy { width: 28px; height: 28px; } }
+  .piece-enemy .mystery-mark {
+    font-family: 'Bitter', serif;
+    font-size: 16px; font-weight: 900;
+    background: linear-gradient(180deg, #AAA, #666);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: mysteryFloat 2.5s ease-in-out infinite;
+  }
+  @keyframes mysteryFloat {
+    0%, 100% { transform: translateY(0); opacity: 0.5; }
+    50% { transform: translateY(-2px); opacity: 1; }
+  }
+  /* Smoke wisps */
+  .piece-enemy .smoke {
+    position: absolute;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: rgba(60,60,60,0.4);
+    pointer-events: none;
+  }
+  .piece-enemy .smoke:nth-child(2) {
+    top: -3px; left: 3px;
+    animation: smokeWisp 2.5s ease-out infinite;
+  }
+  .piece-enemy .smoke:nth-child(3) {
+    top: -2px; right: 4px;
+    animation: smokeWisp 2.5s ease-out infinite 0.8s;
+  }
+  .piece-enemy .smoke:nth-child(4) {
+    top: -4px; left: 10px;
+    animation: smokeWisp 2.5s ease-out infinite 1.6s;
+  }
+  @keyframes smokeWisp {
+    0% { opacity: 0; transform: translateY(0) scale(0.5); }
+    30% { opacity: 0.5; }
+    100% { opacity: 0; transform: translateY(-14px) scale(1.5); }
+  }
+  .piece-enemy .shadow-ring {
+    position: absolute; inset: -3px;
+    border-radius: 50%;
+    border: 1px solid rgba(80,80,80,0.3);
+    animation: shadowPulse 2s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  @keyframes shadowPulse {
+    from { opacity: 0.3; transform: scale(0.95); }
+    to { opacity: 0.7; transform: scale(1.15); }
+  }
+
+  /* Combat flash */
+  @keyframes flashDestroy {
+    0% { background: inherit; }
+    15% { box-shadow: inset 0 0 25px rgba(255,50,50,0.8); }
+    30% { box-shadow: inset 0 0 35px rgba(255,80,20,0.9); }
+    50% { box-shadow: inset 0 0 15px rgba(255,50,50,0.6); }
+    70% { box-shadow: inset 0 0 30px rgba(255,30,30,0.7); }
+    100% { box-shadow: none; }
+  }
+  .cell.flash-destroy { animation: flashDestroy 0.6s ease 2; }
+
+  /* ══════════ GAME FOOTER ══════════ */
+  .game-footer {
+    width: 100%; max-width: 420px;
+    display: flex; flex-direction: column;
+    gap: 6px; align-items: center;
+  }
+
+  .piece-tray {
+    display: flex; gap: 10px;
+    padding: 10px 16px;
+    background: linear-gradient(135deg, rgba(42,21,8,0.92), rgba(75,38,12,0.92));
+    border-radius: 12px;
+    align-items: center;
+    border: 2px solid rgba(160,82,45,0.4);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  }
+  .tray-piece {
+    width: 48px; height: 48px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    border: 3px solid rgba(255,255,255,0.1);
+    cursor: pointer;
+    transition: all 0.2s;
+    background: linear-gradient(135deg, #4A3520, #3A2A18);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+    position: relative;
+  }
+  .tray-piece:active { transform: scale(1.08); }
+  .tray-piece.selected {
+    border-color: #FFD700;
+    transform: scale(1.08);
+    box-shadow: 0 0 16px rgba(255,215,0,0.5), 0 3px 8px rgba(0,0,0,0.3);
+  }
+  .tray-piece .tray-count {
+    position: absolute;
+    bottom: -5px; right: -5px;
+    font-size: 10px; font-weight: 900;
+    background: linear-gradient(135deg, #444, #222);
+    color: white;
+    border-radius: 50%;
+    width: 19px; height: 19px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid #666;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  }
+  .tray-label {
+    color: #DAA520;
+    font-size: 11px; font-weight: 700;
+    font-family: 'Bitter', serif;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+  }
+
+  .event-banner {
+    background: linear-gradient(135deg, rgba(42,21,8,0.95), rgba(75,38,12,0.95));
+    color: #F5DEB3;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 14px; font-weight: 700;
+    text-align: center;
+    max-width: 420px;
+    border: 2px solid rgba(218,165,32,0.4);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.35), 0 0 20px rgba(218,165,32,0.1);
+    animation: bannerSlide 0.3s ease;
+  }
+  @keyframes bannerSlide { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .forfeit-row { margin-top: 4px; }
+
+  /* ══════════ GAME OVER ══════════ */
+  #gameover-screen { justify-content: center; gap: 20px; text-align: center; }
+  .result-card {
+    background: linear-gradient(135deg, #FFFCF0, #FFF8DC, #FFF0D0);
+    border: 5px solid #8B4513;
+    border-radius: 20px;
+    padding: 40px 30px;
+    box-shadow: 0 12px 50px rgba(0,0,0,0.4), 0 0 40px rgba(218,165,32,0.1);
+    max-width: 340px;
+    position: relative;
+    overflow: hidden;
+  }
+  .result-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(45deg, transparent, transparent 20px, rgba(139,69,19,0.03) 20px, rgba(139,69,19,0.03) 40px);
+    pointer-events: none;
+  }
+  .result-card h1 {
+    font-size: 36px; margin-bottom: 10px;
+    text-shadow: 0 3px 6px rgba(0,0,0,0.15);
+  }
+  .result-card .reason { font-size: 16px; color: #5C2D0E; margin-bottom: 20px; }
+  .win-text { color: #228B22 !important; }
+  .lose-text { color: #CC3333 !important; }
+
+  /* ══════════ TOAST ══════════ */
+  .toast {
+    position: fixed; bottom: 20px; left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, #EE5555, #CC3333);
+    color: white;
+    padding: 10px 22px;
+    border-radius: 10px;
+    font-size: 14px; font-weight: 700;
+    z-index: 100;
+    animation: toastIn 0.3s ease;
+    pointer-events: none;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+  }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(20px); } }
+</style>
+</head>
+<body>
+
+<div class="bg-layer"></div>
+<div class="fireflies" id="fireflies"></div>
+
+<!-- ═══ MENU ═══ -->
+<div id="menu-screen" class="screen active">
+  <div class="title-banner">
+    <h1>CAPTURE THE FLAG</h1>
+    <div class="subtitle">Rural America Edition</div>
+    <div class="title-sparkles">
+      <div class="title-sparkle" style="top:5px;left:15%;animation-delay:0s"></div>
+      <div class="title-sparkle" style="top:70%;left:85%;animation-delay:0.5s"></div>
+      <div class="title-sparkle" style="top:30%;left:50%;animation-delay:1.0s"></div>
+      <div class="title-sparkle" style="top:80%;left:25%;animation-delay:1.5s"></div>
+      <div class="title-sparkle" style="top:10%;left:75%;animation-delay:0.7s"></div>
+    </div>
+  </div>
+  <div class="fence-divider" style="width:260px">
+    <div class="fence-post"></div><div class="fence-rail"></div>
+    <div class="fence-post"></div><div class="fence-rail"></div>
+    <div class="fence-post"></div>
+  </div>
+  <button class="btn btn-secondary" onclick="showScreen('howto-screen')">How to Play</button>
+  <button class="btn btn-primary" onclick="createRoom()">Create Game</button>
+  <div class="fence-divider" style="width:200px">
+    <div class="fence-rail"></div><div class="fence-post"></div><div class="fence-rail"></div>
+  </div>
+  <div class="room-input-group">
+    <input id="join-code" placeholder="CODE" maxlength="4" autocapitalize="characters" autocomplete="off">
+    <button class="btn btn-primary btn-small" onclick="joinRoom()">Join</button>
+  </div>
+</div>
+
+<!-- ═══ HOW TO PLAY ═══ -->
+<div id="howto-screen" class="screen">
+  <div class="howto-scroll">
+    <div class="howto-card">
+      <h2>Welcome to Capture the Flag</h2>
+      <p>Two teams face off across an American meadow. Each team hides a flag somewhere on <strong>their own half</strong> of the field, then deploys forces to defend it while hunting for the enemy's flag.</p>
+      <p style="margin-top:8px">The twist? <strong>You can't see what the enemy's pieces are</strong> &mdash; every opponent piece looks like a mysterious dark silhouette. The enemy flag is also hidden among them.</p>
+    </div>
+
+    <div class="howto-card">
+      <h2>How to Win</h2>
+      <p>Land any of your pieces on the square where the enemy has hidden their flag. The flag is invisible to you &mdash; it blends in with the enemy's other pieces. Cross into enemy territory and find it!</p>
+    </div>
+
+    <div class="howto-card">
+      <h2>Game Phases</h2>
+      <h3>1. Hide Your Flag</h3>
+      <p>Both players simultaneously choose a square <strong>on their own half</strong> to hide their flag. The opponent cannot see where you placed it. Your flag only becomes visible (as a mystery piece) once battle begins.</p>
+      <h3>2. Deploy Your Forces</h3>
+      <p>Players take turns placing one piece at a time, anywhere on the board that isn't occupied. Choose which piece type to deploy each turn. Your opponent sees where you place &mdash; but not <em>what</em> you placed.</p>
+      <h3>3. Battle!</h3>
+      <p>Players take turns moving one piece. You have <strong>20 seconds</strong> per turn. Invade enemy territory, find the flag, and capture it!</p>
+    </div>
+
+    <div class="howto-card">
+      <h2>Your Pieces (7 total)</h2>
+
+      <h3>The Superior (x1)</h3>
+      <p>The golden star. Your most powerful piece.</p>
+      <ul>
+        <li>Moves like a <strong>Queen</strong> in chess &mdash; any number of squares in a straight line</li>
+        <li>Destroys any piece it lands on</li>
+        <li><strong>Nearly invincible</strong> &mdash; if an enemy lands on it, the <em>attacker</em> is destroyed instead</li>
+        <li>Only destroyed by <strong>trapping</strong>: surround it with your pieces on all sides</li>
+      </ul>
+
+      <h3>The Dynamic (x2)</h3>
+      <p>The war horse. Fast and devastating.</p>
+      <ul>
+        <li>Moves like a <strong>Knight</strong> &mdash; L-shaped jumps over pieces</li>
+        <li><strong>Cannot land on any piece</strong> &mdash; must land on empty ground</li>
+        <li>On landing, <strong>destroys all enemy pieces in 8 surrounding squares</strong> (except the invincible Superior)</li>
+        <li>Area damage does NOT capture flags &mdash; you must land directly on the flag</li>
+      </ul>
+
+      <h3>The Regular (x4)</h3>
+      <p>Your foot soldiers with their trademark hats.</p>
+      <ul>
+        <li>Moves <strong>one square</strong> in any direction (including diagonal)</li>
+        <li>Destroys an enemy by landing on it</li>
+        <li>Use them to scout, defend, and hunt for the flag</li>
+      </ul>
+    </div>
+
+    <div class="howto-card">
+      <h2>Fog of War</h2>
+      <p>All enemy pieces appear as shadowy silhouettes with rising smoke &mdash; you cannot tell the Superior from a Regular. The enemy flag also hides among them.</p>
+      <p style="margin-top:6px">When you attack, the piece type is revealed. If you hit the Superior, <strong>your piece is destroyed instead!</strong></p>
+    </div>
+
+    <div class="howto-card">
+      <h2>Tips & Strategy</h2>
+      <ul>
+        <li>Hide your flag behind your strongest defenses but not too obviously</li>
+        <li>Use Regulars as scouts &mdash; if one dies attacking, you found the Superior</li>
+        <li>Dynamic pieces clear clusters of defenders with area damage</li>
+        <li>Place your Superior near your flag as an invincible guardian</li>
+        <li>Watch the clock! Run out of time and you lose your turn</li>
+      </ul>
+    </div>
+  </div>
+  <button class="btn btn-primary" onclick="showScreen('menu-screen')" style="margin-top:8px;flex-shrink:0">Back to Menu</button>
+</div>
+
+<!-- ═══ LOBBY ═══ -->
+<div id="lobby-screen" class="screen">
+  <div class="title-banner">
+    <h1>GAME CREATED</h1>
+    <div class="subtitle">Share this code with your opponent</div>
+    <div class="title-sparkles">
+      <div class="title-sparkle" style="top:15%;left:20%;animation-delay:0s"></div>
+      <div class="title-sparkle" style="top:60%;left:80%;animation-delay:0.8s"></div>
+    </div>
+  </div>
+  <div class="room-code-display" id="display-code">----</div>
+  <p class="waiting-text">Waiting for opponent<span class="dot-pulse"></span></p>
+  <button class="btn btn-secondary btn-small" onclick="showScreen('menu-screen')">Cancel</button>
+</div>
+
+<!-- ═══ GAME ═══ -->
+<div id="game-screen" class="screen">
+  <div class="game-header">
+    <div>
+      <div class="timer-display" id="timer">--</div>
+    </div>
+    <div class="phase-info" id="phase-info">Loading...</div>
+    <div style="min-width:60px;text-align:right">
+      <div class="turn-indicator" id="turn-indicator"></div>
+    </div>
+  </div>
+
+  <div class="board-wrapper">
+    <canvas class="board-sparkle-canvas" id="sparkle-canvas"></canvas>
+    <div class="board" id="board"></div>
+  </div>
+
+  <div class="game-footer" id="game-footer">
+    <div class="event-banner" id="event-banner" style="display:none"></div>
+    <div id="piece-tray-container"></div>
+    <div class="forfeit-row">
+      <button class="btn btn-danger btn-small" onclick="forfeit()">Forfeit</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ GAME OVER ═══ -->
+<div id="gameover-screen" class="screen">
+  <div class="result-card">
+    <h1 id="result-title">Game Over</h1>
+    <p class="reason" id="result-reason"></p>
+    <button class="btn btn-primary" onclick="location.reload()">Play Again</button>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+// ═══ AMBIENT EFFECTS ════════════════════════════════════════════════════════
+
+// Fireflies
+(function initFireflies() {
+  const container = document.getElementById('fireflies');
+  for (let i = 0; i < 12; i++) {
+    const ff = document.createElement('div');
+    ff.className = 'firefly';
+    ff.style.left = (Math.random() * 100) + '%';
+    ff.style.top = (30 + Math.random() * 65) + '%';
+    ff.style.animationDuration = (4 + Math.random() * 5) + 's';
+    ff.style.animationDelay = (Math.random() * 6) + 's';
+    container.appendChild(ff);
+  }
+})();
+
+// Board sparkle particles (canvas)
+let sparkleCtx = null;
+let sparkles = [];
+function initSparkleCanvas() {
+  const canvas = document.getElementById('sparkle-canvas');
+  if (!canvas) return;
+  const board = document.getElementById('board');
+  canvas.width = board.offsetWidth;
+  canvas.height = board.offsetHeight;
+  sparkleCtx = canvas.getContext('2d');
+
+  for (let i = 0; i < 18; i++) {
+    sparkles.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      size: 0.5 + Math.random() * 1.5,
+      alpha: 0,
+      alphaDir: 0.005 + Math.random() * 0.015,
+      speed: 0.1 + Math.random() * 0.3,
+      hue: Math.random() > 0.5 ? 45 : 200 // gold or cool blue
+    });
+  }
+  requestAnimationFrame(animateSparkles);
+}
+
+function animateSparkles() {
+  if (!sparkleCtx) return;
+  const canvas = sparkleCtx.canvas;
+  sparkleCtx.clearRect(0, 0, canvas.width, canvas.height);
+
+  for (const s of sparkles) {
+    s.alpha += s.alphaDir;
+    if (s.alpha > 0.9 || s.alpha < 0) s.alphaDir = -s.alphaDir;
+    s.alpha = Math.max(0, Math.min(1, s.alpha));
+    s.y -= s.speed;
+    if (s.y < -5) { s.y = canvas.height + 5; s.x = Math.random() * canvas.width; }
+
+    sparkleCtx.save();
+    sparkleCtx.globalAlpha = s.alpha * 0.7;
+    sparkleCtx.fillStyle = `hsl(${s.hue}, 80%, 80%)`;
+    sparkleCtx.shadowBlur = 6;
+    sparkleCtx.shadowColor = `hsl(${s.hue}, 80%, 70%)`;
+    sparkleCtx.beginPath();
+
+    // Draw tiny 4-point star
+    const cx = s.x, cy = s.y, r = s.size;
+    sparkleCtx.moveTo(cx, cy - r * 2);
+    sparkleCtx.lineTo(cx + r * 0.5, cy - r * 0.5);
+    sparkleCtx.lineTo(cx + r * 2, cy);
+    sparkleCtx.lineTo(cx + r * 0.5, cy + r * 0.5);
+    sparkleCtx.lineTo(cx, cy + r * 2);
+    sparkleCtx.lineTo(cx - r * 0.5, cy + r * 0.5);
+    sparkleCtx.lineTo(cx - r * 2, cy);
+    sparkleCtx.lineTo(cx - r * 0.5, cy - r * 0.5);
+    sparkleCtx.closePath();
+    sparkleCtx.fill();
+    sparkleCtx.restore();
+  }
+
+  requestAnimationFrame(animateSparkles);
+}
+
+// ═══ BOARD SHAPE ════════════════════════════════════════════════════════════
+function isValidCell(r, c) {
+  if (r < 0 || r > 9 || c < 0 || c > 9) return false;
+  if (r + c < 3) return false;
+  if (r + c > 15) return false;
+  if (c - r > 6) return false;
+  if (r - c > 6) return false;
+  return true;
+}
+
+function getCellTerrain(r, c) {
+  const hash = ((r * 17 + c * 31 + r * c * 7) % 97 + 97) % 97;
+  if ((r + c === 8 || r + c === 9) && hash % 4 !== 0) return 'stream';
+  if (hash < 30) return 'grass1';
+  if (hash < 52) return 'grass2';
+  if (hash < 68) return 'grass3';
+  if (hash < 78) return 'meadow';
+  if (hash < 85) return 'wildflower';
+  if (hash < 92) return 'dirt';
+  return 'hay';
+}
+
+// ═══ STATE ══════════════════════════════════════════════════════════════════
+const socket = io();
+let state = null;
+let selectedPiece = null;
+let selectedTrayType = null;
+let validMoves = [];
+let eventTimeout = null;
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'game-screen') {
+    setTimeout(initSparkleCanvas, 100);
+  }
+}
+
+// ═══ ROOM ═══════════════════════════════════════════════════════════════════
+function createRoom() { socket.emit('create-room'); }
+function joinRoom() {
+  const code = document.getElementById('join-code').value.trim();
+  if (code.length !== 4) { showToast('Enter a 4-letter code'); return; }
+  socket.emit('join-room', { code });
+}
+
+socket.on('room-created', ({ code }) => {
+  document.getElementById('display-code').textContent = code;
+  showScreen('lobby-screen');
+});
+socket.on('error-msg', ({ message }) => showToast(message));
+
+// ═══ GAME STATE ═════════════════════════════════════════════════════════════
+socket.on('game-state', (newState) => {
+  state = newState;
+  selectedPiece = null;
+  validMoves = [];
+  if (state.phase === 'over') { showGameOver(); return; }
+  showScreen('game-screen');
+  processEvents(state.events || []);
+  renderBoard();
+  renderUI();
+});
+
+socket.on('timer-tick', ({ timeLeft }) => {
+  const el = document.getElementById('timer');
+  el.textContent = timeLeft;
+  el.classList.toggle('urgent', timeLeft <= 5);
+});
+
+socket.on('flag-placed', () => showBanner('Flag hidden! Waiting for opponent...'));
+
+// ═══ PIECE HTML ═════════════════════════════════════════════════════════════
+function createSuperiorHTML(teamClass) {
+  return `<div class="piece my-piece piece-superior ${teamClass}">
+    <div class="star-bg"></div>
+    <div class="star-shape"></div>
+    <div class="star-sheen"></div>
+    <div class="star-inner">S</div>
+    <div class="orbit-sparkle"></div>
+    <div class="orbit-sparkle"></div>
+    <div class="orbit-sparkle"></div>
+  </div>`;
+}
+
+function createDynamicHTML(teamClass) {
+  return `<div class="piece my-piece piece-dynamic ${teamClass}">
+    <span class="horse-icon">\u265E</span>
+    <div class="energy-ring"></div>
+    <div class="energy-ring"></div>
+    <div class="energy-ring"></div>
+    <div class="crackle"></div>
+    <div class="crackle"></div>
+    <div class="crackle"></div>
+  </div>`;
+}
+
+function createRegularHTML(teamClass) {
+  return `<div class="piece my-piece piece-regular ${teamClass}">
+    <span class="soldier-icon">R</span>
+    <div class="gleam"></div>
+  </div>`;
+}
+
+function createFlagHTML(teamClass) {
+  return `<div class="piece piece-flag">
+    <div class="flag-pole"></div>
+    <div class="flag-cloth ${teamClass}"></div>
+  </div>`;
+}
+
+function createEnemyHTML() {
+  return `<div class="piece piece-enemy">
+    <span class="mystery-mark">?</span>
+    <div class="smoke"></div>
+    <div class="smoke"></div>
+    <div class="smoke"></div>
+    <div class="shadow-ring"></div>
+  </div>`;
+}
+
+// ═══ BOARD ═══════════════════════════════════════════════════════════════════
+function buildBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  for (let r = 0; r < 10; r++) {
+    for (let c = 0; c < 10; c++) {
+      const cell = document.createElement('div');
+      if (isValidCell(r, c)) {
+        cell.className = `cell terrain-${getCellTerrain(r, c)}`;
+      } else {
+        cell.className = 'cell out-of-bounds';
+      }
+      cell.dataset.row = r;
+      cell.dataset.col = c;
+      cell.addEventListener('click', () => onCellClick(r, c));
+      board.appendChild(cell);
+    }
+  }
+}
+buildBoard();
+
+function renderBoard() {
+  if (!state) return;
+  const teamClass = state.playerIndex === 0 ? 'red-team' : 'blue-team';
+  const isMyTurn = state.currentTurn === state.playerIndex;
+  // Determine which rows are "my half" for flag placement
+  const flagRowMin = state.playerIndex === 0 ? 0 : 5;
+  const flagRowMax = state.playerIndex === 0 ? 4 : 9;
+
+  document.querySelectorAll('.cell').forEach(cell => {
+    const r = +cell.dataset.row, c = +cell.dataset.col;
+    if (!isValidCell(r, c)) return;
+
+    cell.innerHTML = '';
+    const terrain = getCellTerrain(r, c);
+    cell.className = `cell terrain-${terrain}`;
+
+    // Flag zone highlight during flag phase
+    if (state.phase === 'flags' && !state.myFlag && r >= flagRowMin && r <= flagRowMax) {
+      cell.classList.add('flag-zone');
+    }
+
+    // Own flag
+    if (state.myFlag && state.myFlag.row === r && state.myFlag.col === c) {
+      cell.insertAdjacentHTML('beforeend', createFlagHTML(teamClass));
+    }
+
+    // Own pieces
+    const myPiece = state.myPieces.find(p => p.row === r && p.col === c);
+    if (myPiece) {
+      switch (myPiece.type) {
+        case 'S': cell.insertAdjacentHTML('beforeend', createSuperiorHTML(teamClass)); break;
+        case 'D': cell.insertAdjacentHTML('beforeend', createDynamicHTML(teamClass)); break;
+        case 'R': cell.insertAdjacentHTML('beforeend', createRegularHTML(teamClass)); break;
+      }
+    }
+
+    // Enemy pieces
+    if (state.enemyPositions.some(p => p.row === r && p.col === c)) {
+      cell.insertAdjacentHTML('beforeend', createEnemyHTML());
+    }
+
+    if (selectedPiece && selectedPiece.row === r && selectedPiece.col === c) {
+      cell.classList.add('selected');
+    }
+
+    const vm = validMoves.find(m => m.row === r && m.col === c);
+    if (vm) cell.classList.add(vm.isAttack ? 'valid-attack' : 'valid-move');
+  });
+}
+
+function isCellOccupied(r, c) {
+  if (state.myFlag && state.myFlag.row === r && state.myFlag.col === c) return true;
+  if (state.myPieces.some(p => p.row === r && p.col === c)) return true;
+  if (state.enemyPositions.some(p => p.row === r && p.col === c)) return true;
+  return false;
+}
+
+// ═══ UI ═════════════════════════════════════════════════════════════════════
+function renderUI() {
+  if (!state) return;
+  const isMyTurn = state.currentTurn === state.playerIndex;
+  const phaseInfo = document.getElementById('phase-info');
+  const turnInd = document.getElementById('turn-indicator');
+  const trayContainer = document.getElementById('piece-tray-container');
+  const timer = document.getElementById('timer');
+
+  switch (state.phase) {
+    case 'flags':
+      phaseInfo.textContent = state.myFlag ? 'Waiting for opponent...' : 'Tap your half to hide your flag!';
+      timer.textContent = '--';
+      turnInd.textContent = '';
+      turnInd.className = 'turn-indicator';
+      break;
+    case 'placement':
+      phaseInfo.textContent = isMyTurn
+        ? (selectedTrayType ? `Tap the field to deploy your ${typeLabel(selectedTrayType)}` : 'Choose a piece below')
+        : 'Opponent is deploying...';
+      turnInd.textContent = isMyTurn ? 'YOUR TURN' : 'WAITING';
+      turnInd.className = `turn-indicator ${isMyTurn ? 'my-turn' : 'waiting'}`;
+      break;
+    case 'battle':
+      phaseInfo.textContent = isMyTurn ? 'Select a piece and move!' : 'Opponent is moving...';
+      turnInd.textContent = isMyTurn ? 'YOUR TURN' : 'WAITING';
+      turnInd.className = `turn-indicator ${isMyTurn ? 'my-turn' : 'waiting'}`;
+      break;
+  }
+
+  if (state.phase === 'placement' && isMyTurn && state.piecesRemaining.length > 0) {
+    renderPieceTray(state.piecesRemaining);
+  } else {
+    trayContainer.innerHTML = '';
+  }
+}
+
+function renderPieceTray(remaining) {
+  const container = document.getElementById('piece-tray-container');
+  const teamClass = state.playerIndex === 0 ? 'red-team' : 'blue-team';
+  const counts = { S: 0, D: 0, R: 0 };
+  remaining.forEach(t => counts[t]++);
+
+  let html = '<div class="piece-tray"><span class="tray-label">Deploy:</span>';
+
+  if (counts.S > 0) {
+    const sel = selectedTrayType === 'S' ? 'selected' : '';
+    html += `<div class="tray-piece ${sel}" onclick="selectTrayPiece('S')">
+      <div class="piece-superior ${teamClass}" style="pointer-events:none;width:26px;height:26px">
+        <div class="star-shape"></div><div class="star-sheen"></div><div class="star-inner" style="font-size:9px">S</div>
+      </div>
+      <span class="tray-count">${counts.S}</span>
+    </div>`;
+  }
+  if (counts.D > 0) {
+    const sel = selectedTrayType === 'D' ? 'selected' : '';
+    html += `<div class="tray-piece ${sel}" onclick="selectTrayPiece('D')">
+      <span style="font-size:24px;color:#F5DEB3;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.5))">\u265E</span>
+      <span class="tray-count">${counts.D}</span>
+    </div>`;
+  }
+  if (counts.R > 0) {
+    const sel = selectedTrayType === 'R' ? 'selected' : '';
+    html += `<div class="tray-piece ${sel}" onclick="selectTrayPiece('R')">
+      <div class="piece-regular ${teamClass}" style="pointer-events:none;width:20px;height:20px">
+        <span class="soldier-icon" style="font-size:9px">R</span>
+      </div>
+      <span class="tray-count">${counts.R}</span>
+    </div>`;
+  }
+
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+function typeLabel(t) {
+  return { S: 'Superior', D: 'Dynamic', R: 'Regular' }[t] || t;
+}
+
+// ═══ INTERACTION ════════════════════════════════════════════════════════════
+function onCellClick(r, c) {
+  if (!state || !isValidCell(r, c)) return;
+  const isMyTurn = state.currentTurn === state.playerIndex;
+
+  // Flag placement — restricted to own half
+  if (state.phase === 'flags' && !state.myFlag) {
+    const flagRowMin = state.playerIndex === 0 ? 0 : 5;
+    const flagRowMax = state.playerIndex === 0 ? 4 : 9;
+    if (r < flagRowMin || r > flagRowMax) {
+      showToast('Hide your flag on your own half!');
+      return;
+    }
+    socket.emit('place-flag', { row: r, col: c });
+    return;
+  }
+
+  // Piece placement
+  if (state.phase === 'placement' && isMyTurn && selectedTrayType) {
+    if (isCellOccupied(r, c)) { showToast('Square is occupied'); return; }
+    socket.emit('place-piece', { row: r, col: c, type: selectedTrayType });
+    selectedTrayType = null;
+    return;
+  }
+
+  // Battle
+  if (state.phase === 'battle' && isMyTurn) {
+    const vm = validMoves.find(m => m.row === r && m.col === c);
+    if (vm && selectedPiece) {
+      socket.emit('move', { fromRow: selectedPiece.row, fromCol: selectedPiece.col, toRow: r, toCol: c });
+      selectedPiece = null;
+      validMoves = [];
+      return;
+    }
+    const myPiece = state.myPieces.find(p => p.row === r && p.col === c);
+    if (myPiece) {
+      selectedPiece = { row: r, col: c };
+      validMoves = calculateValidMoves(myPiece);
+      renderBoard();
+      return;
+    }
+    selectedPiece = null;
+    validMoves = [];
+    renderBoard();
+  }
+}
+
+function selectTrayPiece(type) {
+  selectedTrayType = type;
+  renderBoard();
+  renderUI();
+}
+
+// ═══ VALID MOVES ════════════════════════════════════════════════════════════
+function calculateValidMoves(piece) {
+  const moves = [];
+  const mySet = new Set();
+  state.myPieces.forEach(p => mySet.add(`${p.row},${p.col}`));
+  if (state.myFlag) mySet.add(`${state.myFlag.row},${state.myFlag.col}`);
+  const enemySet = new Set();
+  state.enemyPositions.forEach(p => enemySet.add(`${p.row},${p.col}`));
+  const allOcc = new Set([...mySet, ...enemySet]);
+
+  switch (piece.type) {
+    case 'S': {
+      const dirs = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+      for (const [dr, dc] of dirs) {
+        let r = piece.row + dr, c = piece.col + dc;
+        while (isValidCell(r, c)) {
+          if (mySet.has(`${r},${c}`)) break;
+          moves.push({ row: r, col: c, isAttack: enemySet.has(`${r},${c}`) });
+          if (enemySet.has(`${r},${c}`)) break;
+          r += dr; c += dc;
+        }
+      }
+      break;
+    }
+    case 'D': {
+      const jumps = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+      for (const [dr, dc] of jumps) {
+        const r = piece.row + dr, c = piece.col + dc;
+        if (isValidCell(r, c) && !allOcc.has(`${r},${c}`)) {
+          let nearEnemy = false;
+          for (let ar = -1; ar <= 1; ar++) for (let ac = -1; ac <= 1; ac++) {
+            if (ar === 0 && ac === 0) continue;
+            if (enemySet.has(`${r+ar},${c+ac}`)) nearEnemy = true;
+          }
+          moves.push({ row: r, col: c, isAttack: nearEnemy });
+        }
+      }
+      break;
+    }
+    case 'R': {
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const r = piece.row + dr, c = piece.col + dc;
+        if (isValidCell(r, c) && !mySet.has(`${r},${c}`))
+          moves.push({ row: r, col: c, isAttack: enemySet.has(`${r},${c}`) });
+      }
+      break;
+    }
+  }
+  return moves;
+}
+
+// ═══ EVENTS ═════════════════════════════════════════════════════════════════
+function processEvents(events) {
+  for (const ev of events) {
+    switch (ev.type) {
+      case 'combat':
+        if (ev.result === 'defender_destroyed')
+          showBanner(ev.attackerPlayer === state.playerIndex
+            ? `You destroyed an enemy ${typeLabel(ev.defenderType)}!`
+            : 'Your piece was destroyed!');
+        else if (ev.result === 'attacker_destroyed')
+          showBanner(ev.attackerPlayer === state.playerIndex
+            ? 'You hit the Superior! Your piece was destroyed!'
+            : 'Enemy attacked your Superior and was destroyed!');
+        break;
+      case 'dynamic_destroy':
+        showBanner(ev.player === state.playerIndex
+          ? `Shockwave! Destroyed ${ev.destroyed.length} enemy piece(s)!`
+          : `Enemy Dynamic destroyed ${ev.destroyed.length} of your pieces!`);
+        break;
+      case 'superior_trapped':
+        showBanner(ev.player === state.playerIndex
+          ? 'Your Superior has been trapped!' : 'You trapped the enemy Superior!');
+        break;
+      case 'turn_skipped':
+        showBanner(ev.player === state.playerIndex
+          ? "Time's up! Turn skipped." : 'Opponent ran out of time!');
+        break;
+    }
+  }
+}
+
+function showBanner(text) {
+  const el = document.getElementById('event-banner');
+  el.textContent = text;
+  el.style.display = 'block';
+  if (eventTimeout) clearTimeout(eventTimeout);
+  eventTimeout = setTimeout(() => { el.style.display = 'none'; }, 3000);
+}
+
+function showToast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2500);
+}
+
+// ═══ GAME OVER ══════════════════════════════════════════════════════════════
+function showGameOver() {
+  const isWinner = state.winner === state.playerIndex;
+  document.getElementById('result-title').textContent = isWinner ? 'VICTORY!' : 'DEFEAT';
+  document.getElementById('result-title').className = isWinner ? 'win-text' : 'lose-text';
+  document.getElementById('result-reason').textContent = state.winReason;
+  showScreen('gameover-screen');
+}
+
+function forfeit() {
+  if (confirm('Are you sure you want to forfeit?')) socket.emit('forfeit');
+}
+</script>
+</body>
+</html>
